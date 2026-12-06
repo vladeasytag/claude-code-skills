@@ -22,6 +22,7 @@ the failure mode that made the second install's setup a day of hand-patching.
 Vendored, not imported across skills: each skill ships its own copy so it has no
 dependency on any other skill being present. sync_exports.py keeps them identical.
 """
+import glob
 import json, os, re
 
 SCHEMA_VERSION = 1
@@ -377,7 +378,22 @@ def remember(name, description, body, mtype="project", title=None, root=None):
     except OSError:
         lines = []
     entry = f"- [{title}]({name}.md) — {description}"
-    lines = [l for l in lines if f"]({name}.md)" not in l]
+    # Two-level index: MEMORY.md holds the every-road rules and one line per topic; the
+    # other pointer lines live in topic indexes (index-*.md) beside it, so the file that
+    # is loaded every session stays small. A memory already listed in a topic index is
+    # updated there, not appended to MEMORY.md as a second line.
+    marker = f"]({name}.md)"
+    for tpath in sorted(glob.glob(os.path.join(mem, "index-*.md"))):
+        try:
+            with open(tpath, encoding="utf-8") as fh:
+                tlines = fh.read().splitlines()
+        except OSError:
+            continue
+        if any(marker in l for l in tlines):
+            with open(tpath, "w", encoding="utf-8") as fh:
+                fh.write("\n".join(entry if marker in l else l for l in tlines).rstrip("\n") + "\n")
+            return path
+    lines = [l for l in lines if marker not in l]
     if lines and lines[-1].strip():
         pass
     lines.append(entry)
