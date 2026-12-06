@@ -470,7 +470,9 @@ def ask(chat_id, prompt, sender=None, model=None):
     """`model`: override for this one turn (routine automated turns run on
     tgconf.routine_model(); people's messages keep the profile model)."""
     effort = None
-    cm, ce = C.chat_model(chat_id)            # per-chat override beats profile AND routine model
+    # per-chat override beats profile AND routine model; a routine turn (the caller passed a
+    # model) takes the entry's own "routine" spec when it has one
+    cm, ce = C.chat_model(chat_id, routine=bool(model))
     if cm:
         model, effort = cm, ce
     prompt = _augment(chat_id, prompt, sender)

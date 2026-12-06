@@ -155,16 +155,24 @@ def routine_model():
     return "claude-sonnet-5-5"
 
 
-def chat_model(chat_id):
+def chat_model(chat_id, routine=False):
     """Per-chat model override: profile agent.chat_models {"<chat_id>": {"model": M, "effort": E}}
     (or just "<chat_id>": M). Wins over BOTH the profile model and routine_model for that chat, so a
     group's scheduled checks run on it too. the owner 2026-11-28: Space Backup group on Fable ("give
-    them some brainpower") while the backup-slowness work is open. Returns (model, effort) or (None, None)."""
+    them some brainpower") while the backup-slowness work is open.
+
+    An entry may carry its own "routine": {"model": M, "effort": E} (or "routine": M) for that
+    chat's AUTOMATED turns (scheduler tasks, worker reports), so people's messages and routine
+    turns in one chat run on different models. Without it the entry covers both, as before.
+    the owner 2026-12-06: Space Backup group keeps Fable for his messages, checks + reports on Opus.
+    Returns (model, effort) or (None, None)."""
     try:
         with open(_profile_path()) as fh:
             m = ((json.load(fh).get("agent") or {}).get("chat_models") or {}).get(str(chat_id))
     except (OSError, ValueError):
         return None, None
+    if routine and isinstance(m, dict) and m.get("routine"):
+        m = m["routine"]
     if isinstance(m, str) and m.strip():
         return m.strip(), None
     if isinstance(m, dict) and (m.get("model") or "").strip():
