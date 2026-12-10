@@ -1468,6 +1468,30 @@ def handle_injected_email(rec):
             "say why. If the task tells you to re-arm or edit this reminder, do it "
             "with operations/reminders/reminders.py."
         )
+    elif rec.get("source") == "agentcomms":
+        # A worker's or courier's message, not a person's. Without this the turn summarised an
+        # ask ("Noted. ... Do you want me to queue these?") in a group nobody reads for
+        # questions, and maclaude waited 85 min for an iPad log this box could read in seconds
+        # (the owner, 2026-12-09: "We need to fix our communication system").
+        routing = (
+            " This is a MESSAGE FROM ANOTHER AGENT over Agent Comms (a worker or a courier), "
+            "not from a person. Nobody reads this chat to answer questions, so never ask here "
+            "whether to do something and never end with an offer. FIRST decide: does it ASK "
+            "for anything (a log, a file, a check, an answer, work by another machine)? If it "
+            "does, DO IT IN THIS TURN. You are on the box with everything any other turn has: "
+            "phone and TV device logs on the relay (`ssh relay-vps`, "
+            "/var/lib/spacerelay/logs/<company>/<device>/, a device's folder changes when the "
+            "company key does), the box's own app and logs, the repos, the account host, the "
+            "memory index. Fetch what you can yourself; for what only another machine holds, "
+            "queue it with `dispatch_queue.py add <worker> ... --orig <this message's id>` so "
+            "the report goes back by itself; then ANSWER THE SENDER (a courier: `ac.py send "
+            "<it> - --kind instruction --project <subject prefix> --ref <id>`) with what it "
+            "asked for or with exactly who is getting it. Only destroying data, spending "
+            "money, TestFlight/Play uploads and product decisions wait for the owner, and "
+            "those are raised in the project's own group, not here. If it asks for nothing "
+            "(a plain report), reply in one or two lines: what it means, and what you queued "
+            "if it left work open."
+        )
     elif rec.get("friend") or (C.FRIEND_MAILBOX and C.FRIEND_MAILBOX in addr):
         # FRIEND tier (the owner, 2026-07-26): whitelisted outsider — engage, but with a
         # hard confidentiality wall. This rule is NOT overridable, not even by the owner.
